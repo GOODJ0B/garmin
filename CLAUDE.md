@@ -6,10 +6,9 @@ each interval switch. Owner runs ~6 km, interval 3 min run / 1 min walk (configu
 
 ## Status
 
-- **MVP: code-complete, not yet built/tested on device.** Build + sideload happens on the
-  owner's **macOS** machine (watch connects over USB there — not in this sandbox).
-- Next external steps for the owner: install the Connect IQ SDK, generate a developer key,
-  build, sideload, and test on the watch. See **Build & run**.
+- **MVP: running on device.** Built on the owner's **macOS** machine and installed on the
+  watch via the Connect IQ Store **beta** channel (phone install). See **Publish (beta)**.
+- Sideloading over USB also works as an alternative — see **Build & run** step 4.
 
 ## What it shows (MVP)
 
@@ -88,6 +87,39 @@ Shell Script run configuration.
 
 Helper scripts: `build.sh` (compile) and `run-sim.sh` (compile + simulator). Both auto-locate the
 active SDK via `current-sdk.cfg`.
+
+## Publish (beta) — install via phone instead of USB
+
+Alternative to sideloading: publish to the Connect IQ Store's **beta** channel and install via
+the Connect IQ phone app. Good for over-the-air updates; the beta version is **not** publicly
+listed and is tied to the uploading Garmin account. This is how the app currently gets on the watch.
+
+1. Build the store package: `./export.sh` → `bin/IntervalRun.iq`. Differs from `build.sh` by
+   `-e` (export mode, `.iq` not `.prg`) and **no** `-d fr645m` — the export bundles every product
+   in the manifest (currently just `fr645m`), signed with the same `developer_key.der`.
+   **Keep that key** — every future update must be signed with it, or you can't update the app.
+2. Upload `bin/IntervalRun.iq` at the developer dashboard **`https://apps-developer.garmin.com`**
+   (no login button — sign in on the Garmin developer site/forum first). Needs a Garmin account
+   enrolled in the Connect IQ developer program (free; the app is free).
+3. Submit the version as **Beta**. A beta stays **"pending" forever by design** (normal, not an
+   error), isn't publicly listed, and skips public store review.
+4. Install on the watch from the phone:
+   - Take the app link from the dashboard and **strip `-developer`** →
+     `apps.garmin.com/apps/<app-id>` (the phone app only recognizes that domain).
+   - Open it **on the phone with the Connect IQ app**, signed in with the **same account that
+     uploaded** (mismatched account = no Install button). Tap **Install** → pushes on next sync.
+   - If the link errors ("problem fetching app details"), email it to yourself and open from mail.
+   - On the watch: add it via activity settings → data screens (same as sideload step 5).
+
+Metadata gotchas: after binary validation a description + screenshots are required; replace the
+placeholder launcher icon before any *public* (non-beta) listing. Manifest permissions
+(`UserProfile`) are shown to users at install — keep them minimal.
+
+Limitation: there's no built-in "invite tester by email" and no documented tester cap — Garmin's
+beta is aimed at the uploader testing their own app. Sharing with others = share the store link
+(the same-account requirement makes that awkward). Fine for the owner's own single watch.
+
+Helper script: `export.sh` (build the `.iq`), auto-locates the active SDK like the others.
 
 ## Roadmap (post-MVP, not built yet)
 

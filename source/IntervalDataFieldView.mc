@@ -5,9 +5,11 @@ using Toybox.Application;
 using Toybox.UserProfile;
 using Toybox.Lang;
 
-// Full-screen data field:
-//   - big interval countdown at the top (RENNEN / WANDELEN)
-//   - grid with pace, HR, cadence, distance and elapsed time
+// Full-screen data field, laid out in horizontal bands (see README "Layout"):
+//   - top:    heart rate + zone-colored arc
+//   - upper:  GEM PACE (avg) | PACE NU (current)
+//   - center: TIJD | interval countdown (RENNEN/WANDELEN) | KM
+//   - bottom: cadence + quality-colored arc
 // The interval is managed by this field itself (no Garmin workout needed):
 // we derive the current phase from timerTime and the configured run/walk seconds.
 class IntervalDataFieldView extends WatchUi.DataField {
