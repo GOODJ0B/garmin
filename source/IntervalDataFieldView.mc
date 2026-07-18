@@ -32,10 +32,18 @@ class IntervalDataFieldView extends WatchUi.DataField {
     // HR zone boundaries in bpm: [minZ1, maxZ1, maxZ2, maxZ3, maxZ4, maxZ5]
     hidden var mHrZones as Lang.Array<Lang.Number> or Null = null;
 
+    // Custom small pixel font for the metric labels.
+    hidden var mLabelFont = null;
+
     function initialize() {
         DataField.initialize();
         loadSettings();
         loadHrZones();
+    }
+
+    // Load the custom label font once (data-field memory is tight).
+    function onLayout(dc) {
+        mLabelFont = WatchUi.loadResource(Rez.Fonts.LabelFont);
     }
 
     // Re-read run/walk seconds; called from the app on settings change.
@@ -194,8 +202,8 @@ class IntervalDataFieldView extends WatchUi.DataField {
         var sideL = (w * 17) / 100;
         var sideR = (w * 83) / 100;
         dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(sideL, 102, Graphics.FONT_XTINY, "TIJD", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(sideR, 102, Graphics.FONT_XTINY, "KM", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(sideL, 112, mLabelFont, "TIJD", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(sideR, 112, mLabelFont, "KM", Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(fg, Graphics.COLOR_TRANSPARENT);
         dc.drawText(sideL, 126, Graphics.FONT_TINY, fmtTime(mTimerSec), Graphics.TEXT_JUSTIFY_CENTER);
         dc.drawText(sideR, 126, Graphics.FONT_TINY, (mDistance / 1000.0).format("%.2f"),
@@ -220,12 +228,12 @@ class IntervalDataFieldView extends WatchUi.DataField {
         }
     }
 
-    // Label on top, value below it by the label's real height (no overlap).
+    // Label (custom small font) on top, value below it with a small gap.
     hidden function drawMetric(dc, x, y, label, value, fg, dim, valueFont) {
         dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(x, y, mLabelFont, label, Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(fg, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y + dc.getFontHeight(Graphics.FONT_XTINY) - 2, valueFont, value,
+        dc.drawText(x, y + dc.getFontHeight(mLabelFont) + 4, valueFont, value,
             Graphics.TEXT_JUSTIFY_CENTER);
     }
 
