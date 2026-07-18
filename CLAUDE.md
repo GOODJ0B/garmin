@@ -13,13 +13,18 @@ each interval switch. Owner runs ~6 km, interval 3 min run / 1 min walk (configu
 
 ## What it shows (MVP)
 
-Full-screen field, 240×240 round, top-to-bottom:
-- **Heart rate** — value near the top edge with a thick colored **arc** along the top, colored by
-  the runner's HR zone (gray/blue/green/orange/red) read via `UserProfile.getHeartRateZones`.
-- **Interval countdown** (big, phase-colored green/orange) + RENNEN / WANDELEN label — the hero.
-- **2×2 grid**: PACE (avg, min/km from `averageSpeed`) · KADANS (rpm) · KM (distance) · TIJD (timer).
+Full-screen field, 240×240 round — horizontal bands (round-screen friendly):
+- Top edge: **heart rate** value + thick **arc** colored by HR zone (blue/green/orange/red; zone 1
+  neutral/theme-safe) via `UserProfile.getHeartRateZones`.
+- Upper row: **GEM PACE** (avg) | **PACE NU** (current speed) — paired for comparison.
+- Center hero: **TIJD** | **interval countdown** (dark red running / dark green walking) +
+  RENNEN / WANDELEN | **KM**.
+- Bottom edge: **cadence** value + **arc** colored by physio target (gray <130 = walking,
+  red 130–159, orange 160–162, green ≥163). No label, mirrors HR at top.
 
 Buzz on switch: entering RUN = 3 sharp pulses, entering WALK = 2 long pulses.
+
+Labels use `FONT_XTINY` (smallest built-in font). To go smaller needs a custom bitmap font resource.
 
 ## Device / SDK facts (verified against Garmin docs)
 

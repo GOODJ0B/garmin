@@ -3,6 +3,7 @@ using Toybox.Graphics;
 using Toybox.Attention;
 using Toybox.Application;
 using Toybox.UserProfile;
+using Toybox.Lang;
 
 // Full-screen data field:
 //   - big interval countdown at the top (RENNEN / WANDELEN)
@@ -23,12 +24,13 @@ class IntervalDataFieldView extends WatchUi.DataField {
     // --- last known metrics ---
     hidden var mTimerSec = 0;
     hidden var mDistance = 0.0;     // meters
-    hidden var mAvgSpeed = null;    // m/s
+    hidden var mAvgSpeed = null;    // m/s (whole run)
+    hidden var mCurSpeed = null;    // m/s (right now)
     hidden var mCadence = null;     // rpm
     hidden var mHeartRate = null;   // bpm
 
     // HR zone boundaries in bpm: [minZ1, maxZ1, maxZ2, maxZ3, maxZ4, maxZ5]
-    hidden var mHrZones = null;
+    hidden var mHrZones as Lang.Array<Lang.Number> or Null = null;
 
     function initialize() {
         DataField.initialize();
@@ -80,12 +82,20 @@ class IntervalDataFieldView extends WatchUi.DataField {
         return Graphics.COLOR_LT_GRAY; // zone 1 or unknown
     }
 
+    // Cadence quality vs the runner's physio target (>= 163 spm is good).
+    hidden function cadenceColor(spm) {
+        if (spm < 160) { return Graphics.COLOR_RED; }     // too low
+        if (spm < 163) { return Graphics.COLOR_ORANGE; }  // borderline
+        return Graphics.COLOR_GREEN;                       // good
+    }
+
     // Called once per second while the activity records.
     function compute(info) {
         var t = (info.timerTime != null) ? info.timerTime : 0;   // ms
         mTimerSec = t / 1000;
         mDistance = (info.elapsedDistance != null) ? info.elapsedDistance : 0.0;
         mAvgSpeed = info.averageSpeed;
+        mCurSpeed = info.currentSpeed;
         mCadence = info.currentCadence;
         mHeartRate = info.currentHeartRate;
 
@@ -150,7 +160,7 @@ class IntervalDataFieldView extends WatchUi.DataField {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
-        var phaseColor = mPhaseIsRun ? Graphics.COLOR_GREEN : Graphics.COLOR_ORANGE;
+        var phaseColor = mPhaseIsRun ? Graphics.COLOR_DK_RED : Graphics.COLOR_DK_GREEN;
 
         // Compact fallback if the field is placed in a small slot.
         if (h < 120) {
@@ -160,47 +170,66 @@ class IntervalDataFieldView extends WatchUi.DataField {
             return;
         }
 
-        // Heart rate: colored zone arc along the top edge + value.
+        // --- Heart rate: value + colored zone arc across the TOP edge ---
         if (mHeartRate != null) {
+            var z = hrZone(mHeartRate);
+            var hrColor = (z >= 2) ? zoneColor(z) : dim;   // zone 1 = neutral (theme-safe)
             dc.setPenWidth(12);
-            dc.setColor(zoneColor(hrZone(mHeartRate)), Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(cx, cx, cx - 8, Graphics.ARC_COUNTER_CLOCKWISE, 50, 130);
-            dc.drawText(cx, 22, Graphics.FONT_NUMBER_MILD, mHeartRate.format("%d"),
+            dc.setColor(hrColor, Graphics.COLOR_TRANSPARENT);
+            dc.drawArc(cx, cx, cx - 8, Graphics.ARC_COUNTER_CLOCKWISE, 55, 125);
+            dc.drawText(cx, 18, Graphics.FONT_NUMBER_MILD, mHeartRate.format("%d"),
                 Graphics.TEXT_JUSTIFY_CENTER);
         } else {
             dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, 22, Graphics.FONT_NUMBER_MILD, "--", Graphics.TEXT_JUSTIFY_CENTER);
+            dc.drawText(cx, 18, Graphics.FONT_NUMBER_MILD, "--", Graphics.TEXT_JUSTIFY_CENTER);
         }
 
-        // Interval countdown (the hero) + phase label, in the phase color.
+        // --- Upper row: pace over the whole run vs right now ---
+        drawMetric(dc, (w * 27) / 100, 48, "GEM PACE", fmtPace(mAvgSpeed), fg, dim, Graphics.FONT_TINY);
+        drawMetric(dc, (w * 73) / 100, 48, "PACE NU",  fmtPace(mCurSpeed), fg, dim, Graphics.FONT_TINY);
+
+        // --- Center hero: TIJD | interval countdown | KM (lowered, extra gap under the label) ---
+        // Flanking metrics: labels aligned with the phase label, values nudged down toward the
+        // big countdown's vertical centre.
+        var sideL = (w * 17) / 100;
+        var sideR = (w * 83) / 100;
+        dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(sideL, 102, Graphics.FONT_XTINY, "TIJD", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(sideR, 102, Graphics.FONT_XTINY, "KM", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(fg, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(sideL, 126, Graphics.FONT_TINY, fmtTime(mTimerSec), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(sideR, 126, Graphics.FONT_TINY, (mDistance / 1000.0).format("%.2f"),
+            Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(phaseColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 66, Graphics.FONT_XTINY, mPhaseIsRun ? "RENNEN" : "WANDELEN",
+        dc.drawText(cx, 102, Graphics.FONT_XTINY, mPhaseIsRun ? "RENNEN" : "WANDELEN",
             Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(cx, 80, Graphics.FONT_NUMBER_MEDIUM, fmtMMSS(mRemaining),
+        dc.drawText(cx, 124, Graphics.FONT_NUMBER_MEDIUM, fmtMMSS(mRemaining),
             Graphics.TEXT_JUSTIFY_CENTER);
 
-        // Bottom 2x2 grid (HR moved to the top).
-        var leftX = (w * 32) / 100;
-        var rightX = (w * 68) / 100;
-
-        drawMetric(dc, leftX,  138, "PACE",   fmtPace(mAvgSpeed), fg, dim);
-        drawMetric(dc, rightX, 138, "KADANS", numOrDash(mCadence), fg, dim);
-        drawMetric(dc, leftX,  178, "KM",     (mDistance / 1000.0).format("%.2f"), fg, dim);
-        drawMetric(dc, rightX, 178, "TIJD",   fmtTime(mTimerSec), fg, dim);
+        // --- Cadence: value + colored quality arc across the BOTTOM edge ---
+        if (mCadence != null) {
+            var cadColor = (mCadence < 130) ? dim : cadenceColor(mCadence);   // < 130 = walking
+            dc.setPenWidth(12);
+            dc.setColor(cadColor, Graphics.COLOR_TRANSPARENT);
+            dc.drawArc(cx, cx, cx - 8, Graphics.ARC_COUNTER_CLOCKWISE, 235, 305);
+            dc.drawText(cx, 190, Graphics.FONT_NUMBER_MILD, mCadence.format("%d"),
+                Graphics.TEXT_JUSTIFY_CENTER);
+        } else {
+            dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, 190, Graphics.FONT_NUMBER_MILD, "--", Graphics.TEXT_JUSTIFY_CENTER);
+        }
     }
 
-    hidden function drawMetric(dc, x, y, label, value, fg, dim) {
+    // Label on top, value below it by the label's real height (no overlap).
+    hidden function drawMetric(dc, x, y, label, value, fg, dim, valueFont) {
         dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(fg, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y + 15, Graphics.FONT_SMALL, value, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(x, y + dc.getFontHeight(Graphics.FONT_XTINY) - 2, valueFont, value,
+            Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // --- formatting helpers ---
-
-    hidden function numOrDash(v) {
-        return (v == null) ? "--" : v.format("%d");
-    }
 
     hidden function fmtMMSS(totalSec) {
         if (totalSec < 0) { totalSec = 0; }

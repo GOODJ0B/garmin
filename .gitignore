@@ -38,3 +38,5 @@ developer_key*
 *.prg
 *.prg.debug.xml
 *.iq
+
+img*.png
