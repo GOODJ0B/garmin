@@ -1,0 +1,4 @@
+<properties>
+    <property id="runSeconds" type="number">180</property>
+    <property id="walkSeconds" type="number">60</property>
+</properties>

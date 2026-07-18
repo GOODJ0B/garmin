@@ -1,0 +1,8 @@
+<settings>
+    <setting propertyKey="@Properties.runSeconds" title="@Strings.RunSecondsTitle">
+        <settingConfig type="numeric" min="10" max="3600"/>
+    </setting>
+    <setting propertyKey="@Properties.walkSeconds" title="@Strings.WalkSecondsTitle">
+        <settingConfig type="numeric" min="0" max="3600"/>
+    </setting>
+</settings>
