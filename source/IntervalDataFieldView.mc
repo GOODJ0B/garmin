@@ -352,11 +352,11 @@ class IntervalDataFieldView extends WatchUi.DataField {
 
     // Horizontal segmented gauge (segs = [[from,to,color],...] as fractions 0..1)
     // with a downward marker triangle at frac (or none if frac is null).
-    hidden function drawSegBar(dc, cx, y, barW, segs, frac, fg) {
+    hidden function drawSegBar(dc, cx, y, barW, segs as Lang.Array, frac, fg) {
         var left = cx - barW / 2;
         var barH = 5;
         for (var i = 0; i < segs.size(); i++) {
-            var s = segs[i];
+            var s = segs[i] as Lang.Array;
             var x0 = left + (barW * s[0]).toNumber();
             var x1 = left + (barW * s[1]).toNumber();
             dc.setColor(s[2], Graphics.COLOR_TRANSPARENT);
