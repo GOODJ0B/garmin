@@ -296,14 +296,14 @@ class IntervalDataFieldView extends WatchUi.DataField {
             dc.drawLine(x + 9, y + 12, x + 14, y + 18);   // front leg
             dc.drawLine(x + 9, y + 12, x + 4, y + 16);    // back leg
             dc.setPenWidth(1);
-        } else if (id == IC_SWITCH) {            // two circular arrows
+        } else if (id == IC_SWITCH) {            // circular refresh arrows (recurring cycle)
             dc.setColor(blue, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(2);
-            dc.drawArc(x + 10, y + 10, 6, Graphics.ARC_COUNTER_CLOCKWISE, 25, 155);
-            dc.drawArc(x + 10, y + 10, 6, Graphics.ARC_COUNTER_CLOCKWISE, 205, 335);
+            dc.drawArc(x + 10, y + 10, 7, Graphics.ARC_COUNTER_CLOCKWISE, 20, 160);
+            dc.drawArc(x + 10, y + 10, 7, Graphics.ARC_COUNTER_CLOCKWISE, 200, 340);
             dc.setPenWidth(1);
-            dc.fillPolygon([[x + 15, y + 1], [x + 19, y + 6], [x + 12, y + 6]]);
-            dc.fillPolygon([[x + 5, y + 19], [x + 1, y + 14], [x + 8, y + 14]]);
+            dc.fillPolygon([[x + 17, y + 10], [x + 13, y + 6], [x + 19, y + 6]]);  // top-right, points down
+            dc.fillPolygon([[x + 3, y + 10], [x + 7, y + 14], [x + 1, y + 14]]);   // bottom-left, points up
         } else if (id == IC_DIST) {              // road to the horizon
             dc.setColor(green, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(2);
@@ -321,14 +321,15 @@ class IntervalDataFieldView extends WatchUi.DataField {
             dc.drawLine(x + 10, y + 10, x + 10, y + 5);
             dc.drawLine(x + 10, y + 10, x + 13, y + 11);
             dc.fillCircle(x + 10, y + 10, 1);
-        } else if (id == IC_CAD) {               // two footprints
+        } else if (id == IC_CAD) {               // footprint (wide ball, tapering arch, heel, toes)
             dc.setColor(green, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(x + 6, y + 10, 3);
-            dc.fillCircle(x + 6, y + 6, 2);
-            dc.fillCircle(x + 5, y + 8, 1);
-            dc.fillCircle(x + 14, y + 13, 3);
-            dc.fillCircle(x + 14, y + 9, 2);
-            dc.fillCircle(x + 15, y + 11, 1);
+            dc.fillCircle(x + 10, y + 9, 3);       // ball of foot
+            dc.fillRectangle(x + 9, y + 9, 3, 6);  // arch
+            dc.fillCircle(x + 10, y + 15, 2);      // heel
+            dc.fillCircle(x + 7, y + 5, 1);        // toes
+            dc.fillCircle(x + 9, y + 4, 1);
+            dc.fillCircle(x + 11, y + 4, 1);
+            dc.fillCircle(x + 13, y + 5, 1);
         }
     }
 
