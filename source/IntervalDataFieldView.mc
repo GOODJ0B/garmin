@@ -174,7 +174,11 @@ class IntervalDataFieldView extends WatchUi.DataField {
         var cx = w / 2;
         var cy = h / 2;
         var r = cx;
-        var phaseColor = mPhaseIsRun ? Graphics.COLOR_DK_RED : Graphics.COLOR_DK_GREEN;
+        // Phase color: dark on a white theme (good contrast), bright on a black
+        // theme (the dark variants were hard to read on black).
+        var runColor = (bg == Graphics.COLOR_BLACK) ? Graphics.COLOR_RED : Graphics.COLOR_DK_RED;
+        var walkColor = (bg == Graphics.COLOR_BLACK) ? Graphics.COLOR_GREEN : Graphics.COLOR_DK_GREEN;
+        var phaseColor = mPhaseIsRun ? runColor : walkColor;
 
         // Compact fallback if the field is placed in a small slot.
         if (h < 120) {
