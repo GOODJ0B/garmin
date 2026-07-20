@@ -207,7 +207,7 @@ class IntervalDataFieldView extends WatchUi.DataField {
 
         // --- 3) RENNEN / LOPEN + interval countdown (hero) ---
         drawLabel(dc, cx, 90, mPhaseIsRun ? "RENNEN" : "LOPEN", phaseColor);
-        drawIconValue(dc, cx, 99, IC_SWITCH, fmtMMSS(mRemaining),
+        drawIconValue(dc, cx, 99, -1, fmtMMSS(mRemaining),
             Graphics.FONT_NUMBER_MILD, phaseColor, null, dim);
         drawSep(dc, cx, cy, r, 133, dim);
 
@@ -222,9 +222,9 @@ class IntervalDataFieldView extends WatchUi.DataField {
         drawLabel(dc, cx, 173, "KADANS", dim);
         if (mCadence != null) {
             var cadColor = (mCadence < 130) ? dim : cadenceColor(mCadence);   // < 130 = walking
-            drawIconValue(dc, cx, 181, IC_CAD, mCadence.format("%d"), valF, cadColor, null, dim);
+            drawIconValue(dc, cx, 181, -1, mCadence.format("%d"), valF, cadColor, null, dim);
         } else {
-            drawIconValue(dc, cx, 181, IC_CAD, "--", valF, dim, null, dim);
+            drawIconValue(dc, cx, 181, -1, "--", valF, dim, null, dim);
         }
         drawCadGauge(dc, cx, 208, dim, fg);
         drawLabel(dc, cx, 214, "DOEL 163-170", dim);
