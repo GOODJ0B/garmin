@@ -40,3 +40,7 @@ developer_key*
 *.iq
 
 img*.png
+
+### Python (asset generators) ###
+__pycache__/
+*.pyc

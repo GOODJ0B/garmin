@@ -1,10 +1,3 @@
 <drawables>
     <bitmap id="LauncherIcon" filename="launcher_icon.png"/>
-    <bitmap id="IconHr" filename="icon_hr.png"/>
-    <bitmap id="IconAvgPace" filename="icon_avgpace.png"/>
-    <bitmap id="IconCurPace" filename="icon_curpace.png"/>
-    <bitmap id="IconSwitch" filename="icon_switch.png"/>
-    <bitmap id="IconDist" filename="icon_dist.png"/>
-    <bitmap id="IconTime" filename="icon_time.png"/>
-    <bitmap id="IconCad" filename="icon_cad.png"/>
 </drawables>

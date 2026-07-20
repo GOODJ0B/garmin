@@ -40,14 +40,17 @@ class IntervalDataFieldView extends WatchUi.DataField {
     // Custom small pixel font for the metric labels.
     hidden var mLabelFont = null;
 
-    // Metric icons (loaded once in onLayout).
-    hidden var mIconHr = null;
-    hidden var mIconAvgPace = null;
-    hidden var mIconCurPace = null;
-    hidden var mIconSwitch = null;
-    hidden var mIconDist = null;
-    hidden var mIconTime = null;
-    hidden var mIconCad = null;
+    // Metric icon ids (drawn at runtime with dc primitives; see drawIcon).
+    enum {
+        IC_HR,
+        IC_AVGPACE,
+        IC_CURPACE,
+        IC_SWITCH,
+        IC_DIST,
+        IC_TIME,
+        IC_CAD
+    }
+    hidden const ICON_W = 20;   // icons are drawn in a 20x20 box
 
     function initialize() {
         DataField.initialize();
@@ -55,16 +58,10 @@ class IntervalDataFieldView extends WatchUi.DataField {
         loadHrZones();
     }
 
-    // Load the custom label font + metric icons once (data-field memory is tight).
+    // Load the custom label font once (data-field memory is tight).
+    // Icons are drawn at runtime (no bitmap resources), see drawIcon.
     function onLayout(dc) {
         mLabelFont = WatchUi.loadResource(Rez.Fonts.LabelFont);
-        mIconHr = WatchUi.loadResource(Rez.Drawables.IconHr);
-        mIconAvgPace = WatchUi.loadResource(Rez.Drawables.IconAvgPace);
-        mIconCurPace = WatchUi.loadResource(Rez.Drawables.IconCurPace);
-        mIconSwitch = WatchUi.loadResource(Rez.Drawables.IconSwitch);
-        mIconDist = WatchUi.loadResource(Rez.Drawables.IconDist);
-        mIconTime = WatchUi.loadResource(Rez.Drawables.IconTime);
-        mIconCad = WatchUi.loadResource(Rez.Drawables.IconCad);
     }
 
     // Re-read run/walk seconds; called from the app on settings change.
@@ -194,9 +191,9 @@ class IntervalDataFieldView extends WatchUi.DataField {
         // --- 1) HARTSLAG ---
         drawLabel(dc, cx, 6, "HARTSLAG", dim);
         if (mHeartRate != null) {
-            drawIconValue(dc, cx, 15, mIconHr, mHeartRate.format("%d"), valF, fg, null, dim);
+            drawIconValue(dc, cx, 15, IC_HR, mHeartRate.format("%d"), valF, fg, null, dim);
         } else {
-            drawIconValue(dc, cx, 15, mIconHr, "--", valF, dim, null, dim);
+            drawIconValue(dc, cx, 15, IC_HR, "--", valF, dim, null, dim);
         }
         drawHrGauge(dc, cx, 42, dim, fg);
         drawSep(dc, cx, cy, r, 49, dim);
@@ -204,30 +201,30 @@ class IntervalDataFieldView extends WatchUi.DataField {
         // --- 2) GEM. PACE | HUIDIGE PACE ---
         drawLabel(dc, colL, 52, "GEM. PACE", dim);
         drawLabel(dc, colR, 52, "HUIDIGE PACE", dim);
-        drawIconValue(dc, colL, 61, mIconAvgPace, fmtPace(mAvgSpeed), valF, fg, "/km", dim);
-        drawIconValue(dc, colR, 61, mIconCurPace, fmtPace(mCurSpeed), valF, fg, "/km", dim);
+        drawIconValue(dc, colL, 61, IC_AVGPACE, fmtPace(mAvgSpeed), valF, fg, "/km", dim);
+        drawIconValue(dc, colR, 61, IC_CURPACE, fmtPace(mCurSpeed), valF, fg, "/km", dim);
         drawSep(dc, cx, cy, r, 85, dim);
 
         // --- 3) RENNEN / LOPEN + interval countdown (hero) ---
         drawLabel(dc, cx, 90, mPhaseIsRun ? "RENNEN" : "LOPEN", phaseColor);
-        drawIconValue(dc, cx, 99, mIconSwitch, fmtMMSS(mRemaining),
+        drawIconValue(dc, cx, 99, IC_SWITCH, fmtMMSS(mRemaining),
             Graphics.FONT_NUMBER_MILD, phaseColor, null, dim);
         drawSep(dc, cx, cy, r, 133, dim);
 
         // --- 4) AFSTAND | TIJD ---
         drawLabel(dc, colL, 137, "AFSTAND", dim);
         drawLabel(dc, colR, 137, "TIJD", dim);
-        drawIconValue(dc, colL, 146, mIconDist, (mDistance / 1000.0).format("%.2f"), valF, fg, "km", dim);
-        drawIconValue(dc, colR, 146, mIconTime, fmtTime(mTimerSec), valF, fg, null, dim);
+        drawIconValue(dc, colL, 146, IC_DIST, (mDistance / 1000.0).format("%.2f"), valF, fg, "km", dim);
+        drawIconValue(dc, colR, 146, IC_TIME, fmtTime(mTimerSec), valF, fg, null, dim);
         drawSep(dc, cx, cy, r, 170, dim);
 
         // --- 5) KADANS ---
         drawLabel(dc, cx, 173, "KADANS", dim);
         if (mCadence != null) {
             var cadColor = (mCadence < 130) ? dim : cadenceColor(mCadence);   // < 130 = walking
-            drawIconValue(dc, cx, 181, mIconCad, mCadence.format("%d"), valF, cadColor, null, dim);
+            drawIconValue(dc, cx, 181, IC_CAD, mCadence.format("%d"), valF, cadColor, null, dim);
         } else {
-            drawIconValue(dc, cx, 181, mIconCad, "--", valF, dim, null, dim);
+            drawIconValue(dc, cx, 181, IC_CAD, "--", valF, dim, null, dim);
         }
         drawCadGauge(dc, cx, 208, dim, fg);
         drawLabel(dc, cx, 214, "DOEL 163-170", dim);
@@ -240,10 +237,11 @@ class IntervalDataFieldView extends WatchUi.DataField {
     }
 
     // Draw [icon] value [unit] as one group, centered on cx, with text top at topY.
-    // icon is vertically centered against the value font; unit sits on the value's baseline.
-    hidden function drawIconValue(dc, cx, topY, icon, text, font, color, unit, dim) {
+    // icon (an IC_* id, or -1 for none) is vertically centered against the value font;
+    // unit sits on the value's baseline.
+    hidden function drawIconValue(dc, cx, topY, iconId, text, font, color, unit, dim) {
         var gap = 3;
-        var iw = (icon != null) ? icon.getWidth() : 0;
+        var iw = (iconId >= 0) ? ICON_W : 0;
         var tw = dc.getTextWidthInPixels(text, font);
         var uw = (unit != null) ? dc.getTextWidthInPixels(unit, Graphics.FONT_XTINY) : 0;
         var total = tw;
@@ -252,8 +250,8 @@ class IntervalDataFieldView extends WatchUi.DataField {
 
         var x = cx - total / 2;
         var fh = dc.getFontHeight(font);
-        if (icon != null) {
-            dc.drawBitmap(x, topY + (fh - icon.getHeight()) / 2, icon);
+        if (iconId >= 0) {
+            drawIcon(dc, iconId, x, topY + (fh - ICON_W) / 2);
             x += iw + gap;
         }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
@@ -264,6 +262,73 @@ class IntervalDataFieldView extends WatchUi.DataField {
             dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x + gap, topY + fh - uh - 2, Graphics.FONT_XTINY, unit,
                 Graphics.TEXT_JUSTIFY_LEFT);
+        }
+    }
+
+    // --- runtime-drawn metric icons (20x20 box, origin at top-left x,y) ---
+    // Same saturated red/blue/green palette as the bitmap variant so they read on
+    // either theme. Drawn with dc primitives instead of bitmap resources.
+    hidden function drawIcon(dc, id, x, y) {
+        var red = 0xE03030;
+        var blue = 0x3096F0;
+        var green = 0x38C460;
+        if (id == IC_HR) {
+            dc.setColor(red, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x + 6, y + 7, 4);
+            dc.fillCircle(x + 13, y + 7, 4);
+            dc.fillPolygon([[x + 2, y + 8], [x + 18, y + 8], [x + 10, y + 18]]);
+        } else if (id == IC_AVGPACE) {          // stopwatch
+            dc.setColor(blue, Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(2);
+            dc.drawCircle(x + 10, y + 12, 6);
+            dc.fillRectangle(x + 8, y + 1, 5, 3);   // button
+            dc.fillRectangle(x + 9, y + 3, 3, 2);   // stem
+            dc.setPenWidth(1);
+            dc.drawLine(x + 10, y + 12, x + 14, y + 8);
+            dc.fillCircle(x + 10, y + 12, 1);
+        } else if (id == IC_CURPACE) {           // runner
+            dc.setColor(blue, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x + 14, y + 4, 2);
+            dc.setPenWidth(2);
+            dc.drawLine(x + 13, y + 6, x + 8, y + 12);    // torso
+            dc.drawLine(x + 12, y + 7, x + 17, y + 11);   // front arm
+            dc.drawLine(x + 12, y + 7, x + 8, y + 6);     // back arm
+            dc.drawLine(x + 9, y + 12, x + 14, y + 18);   // front leg
+            dc.drawLine(x + 9, y + 12, x + 4, y + 16);    // back leg
+            dc.setPenWidth(1);
+        } else if (id == IC_SWITCH) {            // two circular arrows
+            dc.setColor(blue, Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(2);
+            dc.drawArc(x + 10, y + 10, 6, Graphics.ARC_COUNTER_CLOCKWISE, 25, 155);
+            dc.drawArc(x + 10, y + 10, 6, Graphics.ARC_COUNTER_CLOCKWISE, 205, 335);
+            dc.setPenWidth(1);
+            dc.fillPolygon([[x + 15, y + 1], [x + 19, y + 6], [x + 12, y + 6]]);
+            dc.fillPolygon([[x + 5, y + 19], [x + 1, y + 14], [x + 8, y + 14]]);
+        } else if (id == IC_DIST) {              // road to the horizon
+            dc.setColor(green, Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(2);
+            dc.drawLine(x + 4, y + 19, x + 8, y + 3);
+            dc.drawLine(x + 16, y + 19, x + 12, y + 3);
+            dc.setPenWidth(1);
+            dc.drawLine(x + 10, y + 18, x + 10, y + 16);
+            dc.drawLine(x + 10, y + 13, x + 10, y + 11);
+            dc.drawLine(x + 10, y + 8, x + 10, y + 6);
+        } else if (id == IC_TIME) {              // clock
+            dc.setColor(green, Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(2);
+            dc.drawCircle(x + 10, y + 10, 7);
+            dc.setPenWidth(1);
+            dc.drawLine(x + 10, y + 10, x + 10, y + 5);
+            dc.drawLine(x + 10, y + 10, x + 13, y + 11);
+            dc.fillCircle(x + 10, y + 10, 1);
+        } else if (id == IC_CAD) {               // two footprints
+            dc.setColor(green, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x + 6, y + 10, 3);
+            dc.fillCircle(x + 6, y + 6, 2);
+            dc.fillCircle(x + 5, y + 8, 1);
+            dc.fillCircle(x + 14, y + 13, 3);
+            dc.fillCircle(x + 14, y + 9, 2);
+            dc.fillCircle(x + 15, y + 11, 1);
         }
     }
 
