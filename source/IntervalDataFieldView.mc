@@ -214,7 +214,7 @@ class IntervalDataFieldView extends WatchUi.DataField {
         // --- 4) AFSTAND | TIJD ---
         drawLabel(dc, colL, 137, "AFSTAND", dim);
         drawLabel(dc, colR, 137, "TIJD", dim);
-        drawIconValue(dc, colL, 146, IC_DIST, (mDistance / 1000.0).format("%.2f"), valF, fg, "km", dim);
+        drawIconValue(dc, colL, 146, IC_DIST, (mDistance / 1000.0).format("%.2f"), valF, fg, null, dim);
         drawIconValue(dc, colR, 146, IC_TIME, fmtTime(mTimerSec), valF, fg, null, dim);
         drawSep(dc, cx, cy, r, 170, dim);
 
