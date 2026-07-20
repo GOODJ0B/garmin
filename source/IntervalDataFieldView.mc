@@ -201,8 +201,8 @@ class IntervalDataFieldView extends WatchUi.DataField {
         // --- 2) GEM. PACE | HUIDIGE PACE ---
         drawLabel(dc, colL, 52, "GEM. PACE", dim);
         drawLabel(dc, colR, 52, "HUIDIGE PACE", dim);
-        drawIconValue(dc, colL, 61, IC_AVGPACE, fmtPace(mAvgSpeed), valF, fg, "/km", dim);
-        drawIconValue(dc, colR, 61, IC_CURPACE, fmtPace(mCurSpeed), valF, fg, "/km", dim);
+        drawIconValue(dc, colL, 61, IC_AVGPACE, fmtPace(mAvgSpeed), valF, fg, null, dim);
+        drawIconValue(dc, colR, 61, IC_CURPACE, fmtPace(mCurSpeed), valF, fg, null, dim);
         drawSep(dc, cx, cy, r, 85, dim);
 
         // --- 3) RENNEN / LOPEN + interval countdown (hero) ---
