@@ -6,12 +6,14 @@ Output:
     resources/fonts/labels_0.png   (glyph atlas, white glyphs on transparent)
     resources/fonts/labels.fnt     (BMFont text descriptor)
 
-Only uppercase A-Z + space are included (the metric labels are uppercase).
+Uppercase A-Z, digits 0-9, space, '.' and '-' are included (enough for every
+metric label and the "DOEL 163-170" cadence target line).
 Re-run from the repo root:  python3 tools/genfont.py
 """
 import os, zlib, struct
 
 # 5 wide x 7 tall glyphs, one string per row, '1' = pixel on.
+# Order here is the atlas order; ids are derived from the character.
 GLYPHS = {
     "A": ["01110","10001","10001","11111","10001","10001","10001"],
     "B": ["11110","10001","10001","11110","10001","10001","11110"],
@@ -39,12 +41,24 @@ GLYPHS = {
     "X": ["10001","10001","01010","00100","01010","10001","10001"],
     "Y": ["10001","10001","01010","00100","00100","00100","00100"],
     "Z": ["11111","00001","00010","00100","01000","10000","11111"],
+    "0": ["01110","10001","10011","10101","11001","10001","01110"],
+    "1": ["00100","01100","00100","00100","00100","00100","01110"],
+    "2": ["01110","10001","00001","00010","00100","01000","11111"],
+    "3": ["11110","00001","00001","01110","00001","00001","11110"],
+    "4": ["00010","00110","01010","10010","11111","00010","00010"],
+    "5": ["11111","10000","11110","00001","00001","10001","01110"],
+    "6": ["00110","01000","10000","11110","10001","10001","01110"],
+    "7": ["11111","00001","00010","00100","01000","01000","01000"],
+    "8": ["01110","10001","10001","01110","10001","10001","01110"],
+    "9": ["01110","10001","10001","01111","00001","00010","01100"],
+    ".": ["00000","00000","00000","00000","00000","00110","00110"],
+    "-": ["00000","00000","00000","01110","00000","00000","00000"],
 }
 
 GW, GH = 5, 7          # glyph box
 CELL = GW + 1          # 1px gutter between glyphs in the atlas
-LETTERS = [chr(c) for c in range(ord("A"), ord("Z") + 1)]
-ATLAS_W = CELL * len(LETTERS)
+ORDER = list(GLYPHS.keys())
+ATLAS_W = CELL * len(ORDER)
 ATLAS_H = GH
 
 
@@ -56,7 +70,7 @@ def build_png(path):
         row.append(0)  # PNG filter type 0
         for x in range(ATLAS_W):
             gi, gx = divmod(x, CELL)
-            on = gx < GW and rows_on(gi, gx, y)
+            on = gx < GW and GLYPHS[ORDER[gi]][y][gx] == "1"
             row += b"\xff\xff\xff\xff" if on else b"\x00\x00\x00\x00"
         rows.append(bytes(row))
     raw = b"".join(rows)
@@ -74,11 +88,6 @@ def build_png(path):
         f.write(png)
 
 
-def rows_on(gi, gx, y):
-    letter = LETTERS[gi]
-    return GLYPHS[letter][y][gx] == "1"
-
-
 def build_fnt(path, png_name):
     lines = []
     lines.append('info face="LabelPixel" size=7 bold=0 italic=0 charset="" unicode=0 '
@@ -91,10 +100,10 @@ def build_fnt(path, png_name):
     # space
     chars.append("char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 "
                  "xadvance=3 page=0 chnl=15")
-    for gi, letter in enumerate(LETTERS):
+    for gi, ch in enumerate(ORDER):
         chars.append("char id=%d x=%d y=0 width=%d height=%d xoffset=0 yoffset=0 "
                      "xadvance=%d page=0 chnl=15"
-                     % (ord(letter), gi * CELL, GW, GH, GW + 1))
+                     % (ord(ch), gi * CELL, GW, GH, GW + 1))
 
     lines.append("chars count=%d" % len(chars))
     lines.extend(chars)
@@ -103,6 +112,12 @@ def build_fnt(path, png_name):
 
 
 def main():
+    # sanity: every glyph is exactly GW x GH
+    for ch, g in GLYPHS.items():
+        assert len(g) == GH, "glyph %r has %d rows" % (ch, len(g))
+        for r in g:
+            assert len(r) == GW, "glyph %r row %r wrong width" % (ch, r)
+
     out = os.path.join(os.path.dirname(__file__), "..", "resources", "fonts")
     out = os.path.abspath(out)
     os.makedirs(out, exist_ok=True)

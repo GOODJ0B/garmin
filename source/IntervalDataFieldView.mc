@@ -4,12 +4,15 @@ using Toybox.Attention;
 using Toybox.Application;
 using Toybox.UserProfile;
 using Toybox.Lang;
+using Toybox.Math;
 
-// Full-screen data field, laid out in horizontal bands (see README "Layout"):
-//   - top:    heart rate + zone-colored arc
-//   - upper:  GEM PACE (avg) | PACE NU (current)
-//   - center: TIJD | interval countdown (RENNEN/WANDELEN) | KM
-//   - bottom: cadence + quality-colored arc
+// Full-screen data field, laid out in five horizontal bands (see CLAUDE.md "What it shows"):
+//   1 HARTSLAG  — HR value + segmented zone gauge
+//   2 GEM. PACE (avg) | HUIDIGE PACE (current)
+//   3 RENNEN / LOPEN + interval countdown (hero, phase-colored)
+//   4 AFSTAND | TIJD
+//   5 KADANS   — cadence value + segmented target gauge + "DOEL 163-170"
+// Each metric has a colored icon + a label in the custom pixel font.
 // The interval is managed by this field itself (no Garmin workout needed):
 // we derive the current phase from timerTime and the configured run/walk seconds.
 class IntervalDataFieldView extends WatchUi.DataField {
@@ -37,15 +40,31 @@ class IntervalDataFieldView extends WatchUi.DataField {
     // Custom small pixel font for the metric labels.
     hidden var mLabelFont = null;
 
+    // Metric icons (loaded once in onLayout).
+    hidden var mIconHr = null;
+    hidden var mIconAvgPace = null;
+    hidden var mIconCurPace = null;
+    hidden var mIconSwitch = null;
+    hidden var mIconDist = null;
+    hidden var mIconTime = null;
+    hidden var mIconCad = null;
+
     function initialize() {
         DataField.initialize();
         loadSettings();
         loadHrZones();
     }
 
-    // Load the custom label font once (data-field memory is tight).
+    // Load the custom label font + metric icons once (data-field memory is tight).
     function onLayout(dc) {
         mLabelFont = WatchUi.loadResource(Rez.Fonts.LabelFont);
+        mIconHr = WatchUi.loadResource(Rez.Drawables.IconHr);
+        mIconAvgPace = WatchUi.loadResource(Rez.Drawables.IconAvgPace);
+        mIconCurPace = WatchUi.loadResource(Rez.Drawables.IconCurPace);
+        mIconSwitch = WatchUi.loadResource(Rez.Drawables.IconSwitch);
+        mIconDist = WatchUi.loadResource(Rez.Drawables.IconDist);
+        mIconTime = WatchUi.loadResource(Rez.Drawables.IconTime);
+        mIconCad = WatchUi.loadResource(Rez.Drawables.IconCad);
     }
 
     // Re-read run/walk seconds; called from the app on settings change.
@@ -70,26 +89,6 @@ class IntervalDataFieldView extends WatchUi.DataField {
         } catch (e) {
             mHrZones = null;
         }
-    }
-
-    // Current HR zone 1..5, or 0 if zones/HR unknown.
-    hidden function hrZone(hr) {
-        if (hr == null || mHrZones == null || mHrZones.size() < 6) { return 0; }
-        var z = 1;
-        if (hr > mHrZones[1]) { z = 2; }
-        if (hr > mHrZones[2]) { z = 3; }
-        if (hr > mHrZones[3]) { z = 4; }
-        if (hr > mHrZones[4]) { z = 5; }
-        return z;
-    }
-
-    // Garmin's standard zone colors (gray/blue/green/orange/red).
-    hidden function zoneColor(z) {
-        if (z == 2) { return Graphics.COLOR_BLUE; }
-        if (z == 3) { return Graphics.COLOR_GREEN; }
-        if (z == 4) { return Graphics.COLOR_ORANGE; }
-        if (z == 5) { return Graphics.COLOR_RED; }
-        return Graphics.COLOR_LT_GRAY; // zone 1 or unknown
     }
 
     // Cadence quality vs the runner's physio target (>= 163 spm is good).
@@ -159,6 +158,12 @@ class IntervalDataFieldView extends WatchUi.DataField {
         Attention.vibrate(pattern);
     }
 
+    // Five horizontal bands, matching the target native-style layout:
+    //   1 HARTSLAG  (icon + value + zone gauge)
+    //   2 GEM. PACE | HUIDIGE PACE
+    //   3 RENNEN / LOPEN + interval countdown (hero, phase-colored)
+    //   4 AFSTAND | TIJD
+    //   5 KADANS    (icon + value + target gauge + "DOEL 163-170")
     function onUpdate(dc) {
         var bg = getBackgroundColor();
         var fg = (bg == Graphics.COLOR_BLACK) ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
@@ -170,6 +175,8 @@ class IntervalDataFieldView extends WatchUi.DataField {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
+        var cy = h / 2;
+        var r = cx;
         var phaseColor = mPhaseIsRun ? Graphics.COLOR_DK_RED : Graphics.COLOR_DK_GREEN;
 
         // Compact fallback if the field is placed in a small slot.
@@ -180,63 +187,150 @@ class IntervalDataFieldView extends WatchUi.DataField {
             return;
         }
 
-        // --- Heart rate: value + colored zone arc across the TOP edge ---
+        var valF = Graphics.FONT_TINY;
+        var colL = (w * 28) / 100;
+        var colR = (w * 72) / 100;
+
+        // --- 1) HARTSLAG ---
+        drawLabel(dc, cx, 6, "HARTSLAG", dim);
         if (mHeartRate != null) {
-            var z = hrZone(mHeartRate);
-            var hrColor = (z >= 2) ? zoneColor(z) : dim;   // zone 1 = neutral (theme-safe)
-            dc.setPenWidth(12);
-            dc.setColor(hrColor, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(cx, cx, cx - 8, Graphics.ARC_COUNTER_CLOCKWISE, 55, 125);
-            dc.drawText(cx, 18, Graphics.FONT_NUMBER_MILD, mHeartRate.format("%d"),
-                Graphics.TEXT_JUSTIFY_CENTER);
+            drawIconValue(dc, cx, 15, mIconHr, mHeartRate.format("%d"), valF, fg, null, dim);
         } else {
-            dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, 18, Graphics.FONT_NUMBER_MILD, "--", Graphics.TEXT_JUSTIFY_CENTER);
+            drawIconValue(dc, cx, 15, mIconHr, "--", valF, dim, null, dim);
         }
+        drawHrGauge(dc, cx, 42, dim, fg);
+        drawSep(dc, cx, cy, r, 49, dim);
 
-        // --- Upper row: pace over the whole run vs right now ---
-        drawMetric(dc, (w * 27) / 100, 48, "GEM PACE", fmtPace(mAvgSpeed), fg, dim, Graphics.FONT_TINY);
-        drawMetric(dc, (w * 73) / 100, 48, "PACE NU",  fmtPace(mCurSpeed), fg, dim, Graphics.FONT_TINY);
+        // --- 2) GEM. PACE | HUIDIGE PACE ---
+        drawLabel(dc, colL, 52, "GEM. PACE", dim);
+        drawLabel(dc, colR, 52, "HUIDIGE PACE", dim);
+        drawIconValue(dc, colL, 61, mIconAvgPace, fmtPace(mAvgSpeed), valF, fg, "/km", dim);
+        drawIconValue(dc, colR, 61, mIconCurPace, fmtPace(mCurSpeed), valF, fg, "/km", dim);
+        drawSep(dc, cx, cy, r, 85, dim);
 
-        // --- Center hero: TIJD | interval countdown | KM (lowered, extra gap under the label) ---
-        // Flanking metrics: labels aligned with the phase label, values nudged down toward the
-        // big countdown's vertical centre.
-        var sideL = (w * 17) / 100;
-        var sideR = (w * 83) / 100;
-        dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(sideL, 112, mLabelFont, "TIJD", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(sideR, 112, mLabelFont, "KM", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.setColor(fg, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(sideL, 126, Graphics.FONT_TINY, fmtTime(mTimerSec), Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(sideR, 126, Graphics.FONT_TINY, (mDistance / 1000.0).format("%.2f"),
-            Graphics.TEXT_JUSTIFY_CENTER);
-        dc.setColor(phaseColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 102, Graphics.FONT_XTINY, mPhaseIsRun ? "RENNEN" : "WANDELEN",
-            Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(cx, 124, Graphics.FONT_NUMBER_MEDIUM, fmtMMSS(mRemaining),
-            Graphics.TEXT_JUSTIFY_CENTER);
+        // --- 3) RENNEN / LOPEN + interval countdown (hero) ---
+        drawLabel(dc, cx, 90, mPhaseIsRun ? "RENNEN" : "LOPEN", phaseColor);
+        drawIconValue(dc, cx, 99, mIconSwitch, fmtMMSS(mRemaining),
+            Graphics.FONT_NUMBER_MILD, phaseColor, null, dim);
+        drawSep(dc, cx, cy, r, 133, dim);
 
-        // --- Cadence: value + colored quality arc across the BOTTOM edge ---
+        // --- 4) AFSTAND | TIJD ---
+        drawLabel(dc, colL, 137, "AFSTAND", dim);
+        drawLabel(dc, colR, 137, "TIJD", dim);
+        drawIconValue(dc, colL, 146, mIconDist, (mDistance / 1000.0).format("%.2f"), valF, fg, "km", dim);
+        drawIconValue(dc, colR, 146, mIconTime, fmtTime(mTimerSec), valF, fg, null, dim);
+        drawSep(dc, cx, cy, r, 170, dim);
+
+        // --- 5) KADANS ---
+        drawLabel(dc, cx, 173, "KADANS", dim);
         if (mCadence != null) {
             var cadColor = (mCadence < 130) ? dim : cadenceColor(mCadence);   // < 130 = walking
-            dc.setPenWidth(12);
-            dc.setColor(cadColor, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(cx, cx, cx - 8, Graphics.ARC_COUNTER_CLOCKWISE, 235, 305);
-            dc.drawText(cx, 190, Graphics.FONT_NUMBER_MILD, mCadence.format("%d"),
-                Graphics.TEXT_JUSTIFY_CENTER);
+            drawIconValue(dc, cx, 181, mIconCad, mCadence.format("%d"), valF, cadColor, null, dim);
         } else {
+            drawIconValue(dc, cx, 181, mIconCad, "--", valF, dim, null, dim);
+        }
+        drawCadGauge(dc, cx, 208, dim, fg);
+        drawLabel(dc, cx, 214, "DOEL 163-170", dim);
+    }
+
+    // A short metric label in the custom pixel font, horizontally centered on x.
+    hidden function drawLabel(dc, x, y, text, color) {
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, y, mLabelFont, text, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    // Draw [icon] value [unit] as one group, centered on cx, with text top at topY.
+    // icon is vertically centered against the value font; unit sits on the value's baseline.
+    hidden function drawIconValue(dc, cx, topY, icon, text, font, color, unit, dim) {
+        var gap = 3;
+        var iw = (icon != null) ? icon.getWidth() : 0;
+        var tw = dc.getTextWidthInPixels(text, font);
+        var uw = (unit != null) ? dc.getTextWidthInPixels(unit, Graphics.FONT_XTINY) : 0;
+        var total = tw;
+        if (iw > 0) { total += iw + gap; }
+        if (uw > 0) { total += gap + uw; }
+
+        var x = cx - total / 2;
+        var fh = dc.getFontHeight(font);
+        if (icon != null) {
+            dc.drawBitmap(x, topY + (fh - icon.getHeight()) / 2, icon);
+            x += iw + gap;
+        }
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, topY, font, text, Graphics.TEXT_JUSTIFY_LEFT);
+        x += tw;
+        if (unit != null) {
+            var uh = dc.getFontHeight(Graphics.FONT_XTINY);
             dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, 190, Graphics.FONT_NUMBER_MILD, "--", Graphics.TEXT_JUSTIFY_CENTER);
+            dc.drawText(x + gap, topY + fh - uh - 2, Graphics.FONT_XTINY, unit,
+                Graphics.TEXT_JUSTIFY_LEFT);
         }
     }
 
-    // Label (custom small font) on top, value below it with a small gap.
-    hidden function drawMetric(dc, x, y, label, value, fg, dim, valueFont) {
+    // Thin band separator, clipped to the round screen so it never runs off the edge.
+    hidden function drawSep(dc, cx, cy, r, y, dim) {
+        var dy = y - cy;
+        var inside = r * r - dy * dy;
+        if (inside <= 0) { return; }
+        var half = Math.sqrt(inside).toNumber() - 14;
+        if (half > 82) { half = 82; }
+        if (half < 20) { return; }
         dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, mLabelFont, label, Graphics.TEXT_JUSTIFY_CENTER);
-        dc.setColor(fg, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y + dc.getFontHeight(mLabelFont) + 4, valueFont, value,
-            Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setPenWidth(1);
+        dc.drawLine(cx - half, y, cx + half, y);
+    }
+
+    // Horizontal segmented gauge (segs = [[from,to,color],...] as fractions 0..1)
+    // with a downward marker triangle at frac (or none if frac is null).
+    hidden function drawSegBar(dc, cx, y, barW, segs, frac, fg) {
+        var left = cx - barW / 2;
+        var barH = 5;
+        for (var i = 0; i < segs.size(); i++) {
+            var s = segs[i];
+            var x0 = left + (barW * s[0]).toNumber();
+            var x1 = left + (barW * s[1]).toNumber();
+            dc.setColor(s[2], Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x0, y, x1 - x0, barH);
+        }
+        if (frac != null) {
+            if (frac < 0.0) { frac = 0.0; }
+            if (frac > 1.0) { frac = 1.0; }
+            var mx = left + (barW * frac).toNumber();
+            dc.setColor(fg, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon([[mx - 3, y - 5], [mx + 3, y - 5], [mx, y - 1]]);
+        }
+    }
+
+    // HR zone gauge: five zone-colored segments, marker at the current HR.
+    hidden function drawHrGauge(dc, cx, y, dim, fg) {
+        var segs = [
+            [0.0, 0.2, dim],
+            [0.2, 0.4, Graphics.COLOR_BLUE],
+            [0.4, 0.6, Graphics.COLOR_GREEN],
+            [0.6, 0.8, Graphics.COLOR_ORANGE],
+            [0.8, 1.0, Graphics.COLOR_RED]
+        ];
+        var frac = null;
+        if (mHeartRate != null && mHrZones != null && mHrZones.size() >= 6) {
+            var lo = mHrZones[0];
+            var hi = mHrZones[5];
+            if (hi > lo) { frac = (mHeartRate - lo).toFloat() / (hi - lo); }
+        }
+        drawSegBar(dc, cx, y, 100, segs, frac, fg);
+    }
+
+    // Cadence target gauge over ~120..180 spm: red / orange / green (163-170) / neutral,
+    // marker at the current cadence.
+    hidden function drawCadGauge(dc, cx, y, dim, fg) {
+        var segs = [
+            [0.0, 0.667, Graphics.COLOR_RED],
+            [0.667, 0.717, Graphics.COLOR_ORANGE],
+            [0.717, 0.833, Graphics.COLOR_GREEN],
+            [0.833, 1.0, dim]
+        ];
+        var frac = null;
+        if (mCadence != null) { frac = (mCadence - 120).toFloat() / 60.0; }
+        drawSegBar(dc, cx, y, 100, segs, frac, fg);
     }
 
     // --- formatting helpers ---

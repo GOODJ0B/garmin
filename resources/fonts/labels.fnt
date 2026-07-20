@@ -1,7 +1,7 @@
 info face="LabelPixel" size=7 bold=0 italic=0 charset="" unicode=0 stretchH=100 smooth=0 aa=1 padding=0,0,0,0 spacing=0,0 outline=0
-common lineHeight=8 base=7 scaleW=156 scaleH=7 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+common lineHeight=8 base=7 scaleW=228 scaleH=7 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
 page id=0 file="labels_0.png"
-chars count=27
+chars count=39
 char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=3 page=0 chnl=15
 char id=65 x=0 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
 char id=66 x=6 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
@@ -29,3 +29,15 @@ char id=87 x=132 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl
 char id=88 x=138 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
 char id=89 x=144 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
 char id=90 x=150 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
+char id=48 x=156 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
+char id=49 x=162 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
+char id=50 x=168 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
+char id=51 x=174 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
+char id=52 x=180 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
+char id=53 x=186 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
+char id=54 x=192 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
+char id=55 x=198 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
+char id=56 x=204 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
+char id=57 x=210 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
+char id=46 x=216 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
+char id=45 x=222 y=0 width=5 height=7 xoffset=0 yoffset=0 xadvance=6 page=0 chnl=15
